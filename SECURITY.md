@@ -50,27 +50,22 @@ Mitigations in place: Bandit SAST, pip-audit, detect-secrets pre-commit hook, re
 
 ## Known Vulnerabilities
 
-### CVE-2025-53000 (nbconvert) - Accepted Risk
+### CVE-2025-53000 (nbconvert) - Resolved
 
 | Field | Value |
 |-------|-------|
 | **CVE** | CVE-2025-53000 |
 | **GHSA** | GHSA-xm59-rqc7-hhvf |
 | **Severity** | High (CVSS 8.5) |
-| **Package** | nbconvert <= 7.16.6 |
-| **Status** | Accepted Risk |
+| **Package** | nbconvert <= 7.16.6 (development dependency only) |
+| **Status** | Resolved 2026-12-12 |
 
-**Description**: Uncontrolled search path vulnerability on Windows that allows code execution
-via a malicious `inkscape.bat` file when converting notebooks with SVG to PDF.
+**Resolution**: The fix shipped in nbconvert 7.17.0 and `uv.lock` pins 7.17.2.
+OSV-Scanner reports no finding against the current lockfile.
 
-**Risk Assessment**:
-
-- **Platform**: Windows-only (this project is developed and deployed on Linux)
-- **Scope**: Development dependency only (not in production)
-- **Usage**: Project does not use notebook-to-PDF conversion
-- **Upstream Fix**: No patched version available as of 2026-01-18
-
-**Mitigation**: The risk is tolerable for development use. Will upgrade when a fix is released.
+Accepted risks currently open (container base image packages with no Debian
+fix) are tracked, with reassessment dates, in
+[docs/known-vulnerabilities.md](docs/known-vulnerabilities.md).
 
 ## Security Updates
 
