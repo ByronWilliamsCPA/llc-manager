@@ -47,181 +47,66 @@ older than 60 days (see global `~/.claude/CLAUDE.md` section on unfixed CVEs).
 
 ## Active Entries
 
-### CVE-2025-53000 - nbconvert (reassess by 2026-06-19)
+Reassessed 2026-12-12 (all entries below). The reassessment used Trivy 0.70.0
+(vulnerability DB downloaded 2026-12-12), the Debian security tracker JSON
+(`security-tracker.debian.org/tracker/data/json`, 2026-12-12) and the layer
+contents of the candidate base image
+`ghcr.io/byronwilliamscpa/dhi-python@sha256:7b81aa86...` (tag `3.12-debian13`,
+built 2026-11-29, Python 3.12.16). That digest replaces the previous pin in the
+`Dockerfile` in the same change. Retired entries moved to the Archive section.
 
-| Field | Value |
-|-------|-------|
-| **CVE** | CVE-2025-53000 |
-| **GHSA** | GHSA-xm59-rqc7-hhvf |
-| **Package** | nbconvert<=7.16.6 (transitive dep of `jupyter`) |
-| **Severity** | High (CVSS 8.5) |
-| **Status** | Accepted risk |
-| **Introduced** | 2026-01-18 |
-| **Last reassessed** | 2026-04-20 |
-| **Reassess by** | 2026-06-19 |
-
-**Description**: Uncontrolled search-path vulnerability on Windows allowing
-code execution via a malicious `inkscape.bat` file when converting notebooks
-with SVG to PDF.
-
-**Rationale for accepting**: Vulnerability is Windows-specific. Project
-development and CI run on Linux; no production code path touches nbconvert.
-The package is pulled in transitively by `jupyter`, which is only used for
-local notebook exploration, not runtime.
-
-**Mitigation in place**:
-
-- CI runs exclusively on Linux runners.
-- Production Docker image uses the Python 3.12 slim base (Linux), so the
-  vulnerable Windows path is not reachable.
-- Dependabot and `pip-audit` monitor for an upstream fix.
-
-**Resolution path**: await upstream fix or drop the `jupyter` dev dependency
-if no fix lands before the reassessment date.
-
-**Tracking**: GHSA-xm59-rqc7-hhvf upstream advisory.
-See the project `SECURITY.md` for the full risk assessment summary.
-
----
-
-### CVE-2026-3219 - pip (reassess by 2026-06-27)
-
-| Field | Value |
-|-------|-------|
-| **CVE** | CVE-2026-3219 |
-| **Package** | pip==26.0.1 (no patched version released as of 2026-04-28) |
-| **Severity** | Medium |
-| **Status** | Accepted risk |
-| **Introduced** | 2026-04-28 |
-| **Last reassessed** | 2026-04-28 |
-| **Reassess by** | 2026-06-27 |
-
-**Description**: Interpretation conflict in pip's archive handling: concatenated
-tar and ZIP files are processed as ZIP files, allowing a crafted package to
-execute unexpected code during installation.
-
-**Rationale for accepting**: Production deployments use Docker with pre-built
-layers; pip is not invoked against untrusted sources at runtime. In CI, package
-installs come from PyPI via `uv`, which uses its own resolver and does not
-delegate to pip for the vulnerable archive-extraction path. pip is present only
-as a transitive tool dependency.
-
-**Mitigation in place**:
-
-- `uv` is the primary installer; it does not use pip's archive-extraction code.
-- All PyPI packages are integrity-checked via SHA-256 hashes in `uv.lock`.
-- No untrusted package feeds are configured in CI or production.
-
-**Resolution path**: upgrade pip automatically when a patched release is
-published. Monitor <https://github.com/pypa/pip/security/advisories> and
-Dependabot alert #31.
-
-**Tracking**: Dependabot alert #31; upstream advisory pending.
-
----
-
-### CVE-2025-69720 - ncurses base image packages (reassess by 2027-01-05)
+### CVE-2025-69720 - ncurses base image packages (reassess by 2027-02-10)
 
 | Field | Value |
 |-------|-------|
 | **CVE** | CVE-2025-69720 |
-| **Package** | libncursesw6, libtinfo6, ncurses-base, ncurses-bin 6.5+20250216-2+dhi4 (Debian 13 packages in the hardened Python base image) |
+| **Package** | libncursesw6, libtinfo6, ncurses-base, ncurses-bin 6.5+20250216-2+deb13u0+dhi5 (Debian 13 packages in the hardened Python base image) |
 | **Severity** | High |
-| **Status** | Accepted risk |
+| **Status** | Accepted risk (no fix available) |
 | **Introduced** | 2026-04-29 |
-| **Last reassessed** | 2026-11-06 |
-| **Reassess by** | 2027-01-05 (within 60 days of Last reassessed) |
+| **Last reassessed** | 2026-12-12 |
+| **Reassess by** | 2027-02-10 (within 60 days of Last reassessed) |
 
 **Description**: Buffer overflow vulnerability in ncurses that may lead to arbitrary code
 execution or denial of service.
 
-**Rationale for accepting**: These packages ship as part of `python:3.12-slim` and Debian 13
-has not released a patched version as of 2026-04-29. The ncurses libraries are used for
+**Rationale for accepting**: These packages ship in the hardened Python base image and
+Debian 13 has not released a patched version. The ncurses libraries are used for
 terminal handling; our FastAPI application does not expose ncurses functionality to any
 network-accessible code path. Exploitability requires local access or a code path that
 uses ncurses terminal APIs, neither of which is present in the runtime container.
 
 **Mitigation in place**:
 
-- Container runs as non-root user (`appuser`, UID 1000).
+- Container runs as non-root user (UID 65532).
 - No terminal emulation in the runtime code path.
 - `.trivyignore.yaml` entry prevents CI failure until Debian releases a patch.
 
 **Resolution path**: upgrade the base image when Debian 13 releases a patched ncurses
-package. Monitor the Debian security tracker and re-run `trivy image` monthly.
+package. Monitor the Debian security tracker and re-run `trivy image` at each
+reassessment.
 
-**Reassessment 2026-11-06**: The earlier reassess-by date (2026-06-28) had passed.
-The image built from `main` was scanned with Trivy 0.52.2 (vulnerability DB
-updated 2026-11-06) with no ignore file and still reports CVE-2025-69720 against
-the four packages above with a blank Fixed Version. The Debian security tracker
-lists ncurses as `vulnerable` in trixie (6.5+20250216-2) and fixed only in
-forky and sid (6.6+20260608-2), so the acceptance stands.
+**Reassessment 2026-12-12**: Still unfixed. The Debian security tracker lists
+`ncurses` CVE-2025-69720 as `open` in trixie (fixed only in sid, 6.6+20251231-1).
+Trivy 0.70.0 against the newest `3.12-debian13` digest (ncurses
+6.5+20250216-2+deb13u0+dhi5) still reports it against the four packages with no
+fixed version, so the acceptance stands.
 
-**Tracking**: Debian security tracker; no trixie patch available as of 2026-11-06.
-
----
-
-### CVE-2026-66046 and four more - libexpat1 base image package (reassess by 2026-12-14)
-
-| Field | Value |
-|-------|-------|
-| **CVE** | CVE-2026-66046, CVE-2026-76956, CVE-2026-76957, CVE-2026-77214, CVE-2026-93990 |
-| **Package** | libexpat1 2.8.3-1~deb13u1+dhi5 (Debian 13 package in the hardened Python runtime base image) |
-| **Severity** | High |
-| **Status** | Accepted risk |
-| **Introduced** | 2026-10-15 |
-| **Last reassessed** | 2026-10-15 |
-| **Reassess by** | 2026-12-14 (within 60 days of Last reassessed) |
-
-**Description**: Expat flaws reported against libexpat: quadratic complexity in
-attribute processing and hash-flooding denial of service, a memory corruption
-issue, a heap over-read in `XML_ParseBuffer`, and XML injection via malformed
-UTF-16 input. All five are triggered by parsing attacker-supplied XML.
-
-**Rationale for accepting**: No patched package exists. On 2026-10-15 the newest
-`3.12-debian13` tag (the Dockerfile's runtime base, already rebuilt at `+dhi5`)
-was scanned with Trivy 0.52.2 and still reports all five as `affected` with no
-fixed version, so moving to a newer base image digest does not clear them.
-`libexpat1` is required by the interpreter's `pyexpat` module and cannot be
-removed from the image. The application parses no XML: the source tree has no XML
-parsing, its API exchanges JSON and serves stored files read-only, and the
-runtime image installs only the `api` extra (no spreadsheet or XML libraries).
-
-**Mitigation in place**:
-
-- No application code path passes untrusted input to an XML parser.
-- The runtime image is distroless (no shell, no package manager) and runs as
-  non-root UID 65532.
-- `.trivyignore.yaml` entries keep the scheduled scan focused on new findings.
-
-**Resolution path**: take the next base image digest that carries a fixed
-expat and remove the `.trivyignore.yaml` entries in the same change. Re-run
-`trivy image` against the `3.12-debian13` tag at each reassessment.
-
-**Update 2026-11-06 (not a reassessment)**: A scan with the current Trivy
-database now lists a fixed version, `2.9.0-1~deb13u1`, for all five of these CVEs,
-and the Debian security tracker shows it in trixie-security (DSA-6566-1). The fix
-is not yet in the pinned hardened base image (libexpat1 2.8.3-1~deb13u1+dhi4), so
-the ignore is still needed to keep the scan green. Take the next base image
-digest that carries 2.9.0-1~deb13u1 or later and remove these entries; do not
-extend them past the 2026-12-14 reassess-by date.
-
-**Tracking**: Debian security tracker; no fixed version available in the base
-image as of 2026-10-15.
+**Tracking**: Debian security tracker; no trixie patch available as of 2026-12-12.
 
 ---
 
-### CVE-2026-76642 and three more - libuuid1 base image package (reassess by 2026-12-14)
+### CVE-2026-76642 and three more - libuuid1 base image package (reassess by 2027-02-10)
 
 | Field | Value |
 |-------|-------|
 | **CVE** | CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 |
 | **Package** | libuuid1 2.41.5-0+deb13u1+dhi3 (Debian 13 package, built from `util-linux`, in the hardened Python runtime base image) |
 | **Severity** | High |
-| **Status** | Accepted risk |
+| **Status** | Accepted risk (no fix available) |
 | **Introduced** | 2026-10-15 |
-| **Last reassessed** | 2026-10-15 |
-| **Reassess by** | 2026-12-14 (within 60 days of Last reassessed) |
+| **Last reassessed** | 2026-12-12 |
+| **Reassess by** | 2027-02-10 (within 60 days of Last reassessed) |
 
 **Description**: Flaws in `util-linux` programs: a failed external mount helper
 that is still used, `nsenter --join-cgroup` leaking root, `X-mount.subdir`
@@ -229,11 +114,9 @@ handling with detached trees, and restricted bind mounts that are not pinned.
 Trivy attributes them to `libuuid1` because the library is built from the
 `util-linux` source package.
 
-**Rationale for accepting**: No patched package exists (no fixed version on
-2026-10-15, including in the newest `3.12-debian13` tag). The vulnerable code
+**Rationale for accepting**: No patched package exists. The vulnerable code
 lives in `mount` and `nsenter`; the distroless runtime image ships only the
-`libuuid` shared library, and a listing of the image on 2026-10-15 found no
-`mount` or `nsenter` binary. The container has no shell or package manager, so
+`libuuid` shared library. The container has no shell or package manager, so
 no one can reach those programs from inside it.
 
 **Mitigation in place**:
@@ -245,37 +128,45 @@ no one can reach those programs from inside it.
 **Resolution path**: take the next base image digest that carries a fixed
 `util-linux` and remove the `.trivyignore.yaml` entries in the same change.
 
-**Tracking**: Debian security tracker; no fixed version available as of
-2026-10-15.
+**Reassessment 2026-12-12**: Still unfixed. The Debian security tracker lists all
+four CVEs for `util-linux` as `open` in trixie (fixed only in sid, 2.42.3-1 and
+2.42.4-1). The newest `3.12-debian13` digest still carries libuuid1
+2.41.5-0+deb13u1+dhi3 and Trivy 0.70.0 reports all four with no fixed version.
+A listing of that image's layers (4011 entries) found no `mount`, `nsenter`,
+`umount`, `findmnt`, `su`, `sh` or `bash` binary and no setuid or setgid file,
+so the rationale holds for the new digest.
+
+**Tracking**: Debian security tracker; no fixed version in trixie as of
+2026-12-12.
 
 ---
 
-### CVE-2026-113351 and three more - libexpat1 base image package, second batch (reassess by 2027-01-05)
+### CVE-2026-113351 and four more - libexpat1 base image package (reassess by 2027-02-10)
 
 | Field | Value |
 |-------|-------|
-| **CVE** | CVE-2026-113351, CVE-2026-115506, CVE-2026-117610, CVE-2026-118370 |
-| **Package** | libexpat1 2.8.3-1~deb13u1+dhi4 (Debian 13 package in the pinned hardened Python runtime base image) |
+| **CVE** | CVE-2026-113351, CVE-2026-115506, CVE-2026-117610, CVE-2026-118370, CVE-2026-137992 |
+| **Package** | libexpat1 2.9.0-1~deb13u1+dhi3 (Debian 13 package in the pinned hardened Python runtime base image) |
 | **Severity** | High |
-| **Status** | Accepted risk |
-| **Introduced** | 2026-11-04 |
-| **Last reassessed** | 2026-11-06 |
-| **Reassess by** | 2027-01-05 (within 60 days of Last reassessed) |
+| **Status** | Accepted risk (no fix available) |
+| **Introduced** | 2026-11-04 (CVE-2026-137992 first reported by the 2026-12-09 CI scan) |
+| **Last reassessed** | 2026-12-12 |
+| **Reassess by** | 2027-02-10 (within 60 days of Last reassessed) |
 
-**Description**: Four more Expat denial-of-service flaws: improper memory
-tracking in `XML_ParserReset`, delayed entity amplification detection, a NULL
-pointer dereference in external entity parsing, and an integer overflow during
-XML attribute parsing. All four are triggered by parsing attacker-supplied XML.
-This entry is separate from the earlier libexpat1 entry (five CVEs, reassess by
-2026-12-14).
+**Description**: Five Expat denial-of-service flaws: improper memory tracking
+in `XML_ParserReset`, delayed entity amplification detection, a NULL pointer
+dereference in external entity parsing, an integer overflow during XML
+attribute parsing, and (CVE-2026-137992) duplicate XML attribute declarations.
+All are triggered by parsing attacker-supplied XML. This entry replaces the
+separate "first batch" entry (CVE-2026-66046 and four more), which was resolved
+on 2026-12-12 (see the Archive).
 
-**Rationale for accepting**: Trivy 0.52.2 reports all four as `affected` with no
-fixed version in Debian trixie; the fixes exist only in sid and forky. The
-runtime base digest is pinned in the Dockerfile and is not changed by this
-entry. `libexpat1` is required by the interpreter's `pyexpat` module and cannot
-be removed from the image. The application parses no XML: `src/` contains no XML
-parsing code, the API exchanges JSON and HTML fragments over HTTP, and the
-runtime image installs only the `api` extra (no spreadsheet or XML libraries).
+**Rationale for accepting**: The Debian security tracker lists all five as
+`open` in trixie; there is no fixed version. `libexpat1` is required by the
+interpreter's `pyexpat` module and cannot be removed from the image. The
+application parses no XML: `src/` contains no XML parsing code, the API
+exchanges JSON and HTML fragments over HTTP, and the runtime image installs
+only the `api` extra (no spreadsheet or XML libraries).
 
 **Mitigation in place**:
 
@@ -286,38 +177,44 @@ runtime image installs only the `api` extra (no spreadsheet or XML libraries).
 
 **Resolution path**: take the next base image digest that carries a fixed
 expat (or a Debian trixie security update reaching it) and remove the
-`.trivyignore.yaml` entries in the same change. Reassess when a new `dhi-python`
-base digest lands.
+`.trivyignore.yaml` entries in the same change.
+
+**Reassessment 2026-12-12**: Still unfixed. The Debian security tracker shows
+CVE-2026-113351, CVE-2026-115506, CVE-2026-117610 and CVE-2026-118370 as `open`
+in trixie (fixed in sid 2.10.0-1), and CVE-2026-137992 as `open` with no fix in
+any suite. Moving the base image to 2.9.0-1~deb13u1+dhi3 does not clear them;
+Trivy 0.70.0 still reports all five as `affected`. CVE-2026-137992 was not
+covered by any ignore entry, which is why the `Container Security Scan` job on
+`main` failed on 2026-12-09.
 
 **Tracking**: Debian security tracker; no fixed version in trixie as of
-2026-11-06.
+2026-12-12.
 
 ---
 
-### CVE-2026-119373 and two more - libsqlite3-0 base image package, second batch (reassess by 2027-01-05)
+### CVE-2026-119373 and two more - libsqlite3-0 base image package (reassess by 2027-02-10)
 
 | Field | Value |
 |-------|-------|
 | **CVE** | CVE-2026-119373, CVE-2026-119374, CVE-2026-119379 |
-| **Package** | libsqlite3-0 3.46.1-7+deb13u2+dhi1 (Debian 13 package in the pinned hardened Python runtime base image) |
+| **Package** | libsqlite3-0 3.46.1-7+deb13u2+dhi4 (Debian 13 package in the pinned hardened Python runtime base image) |
 | **Severity** | High |
-| **Status** | Accepted risk |
+| **Status** | Accepted risk (no fix available) |
 | **Introduced** | 2026-11-04 |
-| **Last reassessed** | 2026-11-06 |
-| **Reassess by** | 2027-01-05 (within 60 days of Last reassessed) |
+| **Last reassessed** | 2026-12-12 |
+| **Reassess by** | 2027-02-10 (within 60 days of Last reassessed) |
 
 **Description**: SQLite flaws: a heap-based buffer overflow in FTS5 (denial of
 service), arbitrary code execution via a corrupted FTS5 index, and arbitrary
 code execution via crafted session changesets. Each requires SQLite to open or
 process attacker-controlled database content. This entry is separate from the
-earlier libsqlite3-0 entry (CVE-2026-11822 and CVE-2026-11824).
+earlier libsqlite3-0 entry (CVE-2026-11822 and CVE-2026-11824, archived).
 
-**Rationale for accepting**: Trivy 0.52.2 reports all three as `affected` with
-no fixed version in Debian trixie; the fixes exist only in sid and forky. The
-runtime base digest is pinned in the Dockerfile and is not changed by this
-entry. `libsqlite3-0` is a shared library shipped with the interpreter (for its
-`sqlite3` module). LLC Manager persists all data in PostgreSQL: the database
-URLs in `src/llc_manager/core/config.py` use `postgresql+asyncpg` and
+**Rationale for accepting**: The Debian security tracker lists all three as
+`open` in trixie; the fixes exist only in sid (3.54.1-1). `libsqlite3-0` is a
+shared library shipped with the interpreter (for its `sqlite3` module). LLC
+Manager persists all data in PostgreSQL: the database URLs in
+`src/llc_manager/core/config.py` use `postgresql+asyncpg` and
 `postgresql+psycopg`, and `src/` never imports `sqlite3`. No code path opens a
 SQLite database, FTS5 index, or session changeset.
 
@@ -330,62 +227,170 @@ SQLite database, FTS5 index, or session changeset.
 
 **Resolution path**: take the next base image digest that carries a fixed
 SQLite (or a Debian trixie security update reaching it) and remove the
-`.trivyignore.yaml` entries in the same change. Reassess when a new `dhi-python`
-base digest lands.
+`.trivyignore.yaml` entries in the same change.
+
+**Reassessment 2026-12-12**: Still unfixed. The newest `3.12-debian13` digest
+carries libsqlite3-0 3.46.1-7+deb13u2+dhi4 and Trivy 0.70.0 reports all three
+as `affected` with no fixed version. A search of `src/` on 2026-12-12 found no
+`sqlite3` import or reference, so the rationale still holds.
 
 **Tracking**: Debian security tracker; no fixed version in trixie as of
-2026-11-06.
+2026-12-12.
 
 ---
 
-### CVE-2026-85091 and one more - zlib1g base image package (reassess by 2027-01-05)
+### CVE-2026-107494 and two more - openssl and libc6 base image packages, fix not yet mirrored (reassess by 2027-01-11)
 
 | Field | Value |
 |-------|-------|
-| **CVE** | CVE-2026-85091, CVE-2026-76844 |
-| **Package** | zlib1g 1:1.3.dfsg+really1.3.1-1+dhi4 (Debian 13 package in the pinned hardened Python runtime base image) |
+| **CVE** | CVE-2026-107494, CVE-2026-124709 (openssl), CVE-2026-136270 (glibc) |
+| **Package** | libssl3t64, openssl, openssl-provider-legacy 3.5.9-1~deb13u1+dhi2; libc6 2.41-12+deb13u5+dhi1 (Debian 13 packages in the pinned hardened Python runtime base image) |
 | **Severity** | High |
-| **Status** | Accepted risk |
-| **Introduced** | 2026-11-04 |
-| **Last reassessed** | 2026-11-06 |
-| **Reassess by** | 2027-01-05 (within 60 days of Last reassessed) |
+| **Status** | Accepted risk, temporary (fix exists in Debian, not yet in the mirrored base image) |
+| **Introduced** | 2026-12-09 (first reported by the CI scan; CVE-2026-136270 by the 2026-12-12 scan) |
+| **Last reassessed** | 2026-12-12 |
+| **Reassess by** | 2027-01-11 (shortened from 60 days on purpose) |
 
-**Description**: CVE-2026-85091 is a heap buffer overflow in `gz_vacate()` in
-zlib's `gz*` file API that allows arbitrary code execution. CVE-2026-76844 is
-titled by Trivy as a `webpack-dev-middleware` path traversal information
-disclosure; Trivy attributes it to `zlib1g`, but that advisory concerns a Node.js
-package, not zlib.
+**Description**: Two OpenSSL 3.5 denial-of-service flaws in QUIC handling
+(unbounded frame queueing, stream-handling memory leak) and a glibc privilege
+escalation in AT_SECURE (setuid) programs through the `OUTPUT_CHARSET`
+environment variable.
 
-**Rationale for accepting**: Trivy 0.52.2 reports both as `affected` with no
-fixed version in Debian trixie; the fix for CVE-2026-85091 exists only in sid
-and forky. The runtime base digest is pinned in the Dockerfile and is not
-changed by this entry. `zlib1g` is required by the interpreter and cannot be
-removed from the image. `src/` imports neither `gzip` nor `zlib` and does not
-call the `gz*` file API, and the application registers no response compression
-middleware. For CVE-2026-76844, the Trivy scan of the image found no Node.js
-packages (only Python packages), and the project uses no Node.js or webpack at
-runtime (Tailwind CSS is built with a standalone binary), so the
-`webpack-dev-middleware` flaw has no component to act on.
+**Rationale for accepting**: Debian trixie has fixed all three (openssl
+3.5.10-1~deb13u1, glibc 2.41-12+deb13u6; Debian security tracker status
+`resolved`), but the newest `ghcr.io/byronwilliamscpa/dhi-python:3.12-debian13`
+digest (built 2026-11-29) still carries openssl 3.5.9 and glibc deb13u5, so the
+fix cannot be taken in this repository. The OpenSSL flaws need a QUIC endpoint,
+which the application does not run (HTTP over TLS through Python `ssl` only, no
+QUIC). The glibc flaw needs a setuid or setgid program; a listing of the new
+base image's layers found none, the image has no shell, and the container runs
+as non-root UID 65532.
 
 **Mitigation in place**:
 
-- No application code path calls the zlib `gz*` file API.
-- The runtime image is distroless (no shell, no package manager) and runs as
-  non-root UID 65532.
-- `.trivyignore.yaml` entries keep the scheduled scan focused on new findings.
+- No QUIC listener or client in the application.
+- No setuid or setgid files, shell, `mount` or `su` in the runtime image.
+- Short expiry: the `.trivyignore.yaml` entries lapse on 2027-01-11 so the scan
+  fails again if the mirror has not been refreshed.
 
-**Resolution path**: take the next base image digest that carries a fixed
-zlib (or a Debian trixie security update reaching it) and remove the
-`.trivyignore.yaml` entries in the same change. Reassess when a new `dhi-python`
-base digest lands. Re-check whether the Trivy database still attributes
-CVE-2026-76844 to `zlib1g`; if the mapping is corrected, drop that ignore entry.
+**Resolution path**: refresh the `dhi-python` mirror in
+`ByronWilliamsCPA/container-images` once the upstream hardened image carries
+openssl 3.5.10-1~deb13u1 and glibc 2.41-12+deb13u6, bump both `Dockerfile` digests
+and delete these three `.trivyignore.yaml` entries and this entry in the same
+change. This is the only accepted entry in this file for which a Debian fix
+already exists; it is not a standing acceptance.
 
-**Tracking**: Debian security tracker; no fixed version in trixie as of
-2026-11-06.
+**Tracking**: Debian security tracker (openssl, glibc); container-images mirror
+refresh pending (owner action).
 
 ---
 
 ## Archive
+
+### CVE-2026-66046 and four more - libexpat1 base image package, first batch (resolved 2026-12-12)
+
+| Field | Value |
+|-------|-------|
+| **CVE** | CVE-2026-66046, CVE-2026-76956, CVE-2026-76957, CVE-2026-77214, CVE-2026-93990 |
+| **Package** | libexpat1 2.8.3-1~deb13u1+dhi4 (previous pinned runtime base image) |
+| **Severity** | High |
+| **Status** | Resolved (fixed in the base image) |
+| **Introduced** | 2026-10-15 |
+| **Last reassessed** | 2026-12-12 |
+| **Resolved** | 2026-12-12 |
+
+**Resolution**: The reassess-by date (2026-12-14) was due. Debian trixie fixed
+all five in `2.9.0-1~deb13u1` (DSA-6566-1); the Debian security tracker lists
+each as `resolved` at that version. The runtime base digest in the `Dockerfile`
+moved from `sha256:e9faf1be...` (libexpat1 2.8.3, built 2026-10-03) to
+`sha256:7b81aa86...` (`3.12-debian13`, built 2026-11-29, libexpat1
+2.9.0-1~deb13u1+dhi3). Trivy 0.70.0 reports none of the five against the new
+digest, and the five `.trivyignore.yaml` entries were removed in the same
+change. Four later Expat CVEs and CVE-2026-137992 are still open and tracked in
+the active libexpat1 entry.
+
+**Evidence**:
+
+- Trivy 0.70.0 (DB 2026-12-12) on `dhi-python@sha256:e9faf1be...`: five CVEs
+  `fixed` in 2.9.0-1~deb13u1; on `dhi-python@sha256:7b81aa86...`: not reported.
+- Debian security tracker, source package `expat`, release trixie: `resolved`,
+  fixed version `2.9.0-1~deb13u1`.
+
+---
+
+### CVE-2026-85091 and one more - zlib1g base image package (resolved 2026-12-12)
+
+| Field | Value |
+|-------|-------|
+| **CVE** | CVE-2026-85091, CVE-2026-76844 |
+| **Package** | zlib1g 1:1.3.dfsg+really1.3.1-1+dhi4 (previous pinned runtime base image) |
+| **Severity** | High |
+| **Status** | Resolved (fixed in Debian and in the new base image; no longer reported) |
+| **Introduced** | 2026-11-04 |
+| **Last reassessed** | 2026-12-12 |
+| **Resolved** | 2026-12-12 |
+
+**Resolution**: The Debian security tracker now lists CVE-2026-85091 for `zlib`
+as `resolved` in trixie at `1:1.3.dfsg+really1.3.1-1+deb13u1`. The new base
+digest (`sha256:7b81aa86...`) carries zlib1g
+`1:1.3.dfsg+really1.3.1-1+deb13u1+dhi0`. Trivy 0.70.0 (DB 2026-12-12) reports no
+finding against zlib1g in either the new or the previous digest. CVE-2026-76844
+(a `webpack-dev-middleware` advisory that Trivy had attributed to `zlib1g`) is
+not in the Debian tracker under any source package and is no longer reported, so
+the mis-mapping was corrected upstream. Both `.trivyignore.yaml` entries were
+removed.
+
+**Evidence**:
+
+- Trivy 0.70.0 (DB 2026-12-12) on both digests: no zlib1g findings.
+- Debian security tracker, source package `zlib`, CVE-2026-85091 in trixie:
+  `resolved`, fixed version `1:1.3.dfsg+really1.3.1-1+deb13u1`.
+
+---
+
+### CVE-2025-53000 - nbconvert (resolved 2026-12-12)
+
+| Field | Value |
+|-------|-------|
+| **CVE** | CVE-2025-53000 |
+| **GHSA** | GHSA-xm59-rqc7-hhvf |
+| **Package** | nbconvert<=7.16.6 (transitive dep of `jupyter`) |
+| **Severity** | High (CVSS 8.5) |
+| **Status** | Resolved (patched version locked) |
+| **Introduced** | 2026-01-18 |
+| **Last reassessed** | 2026-12-12 |
+| **Resolved** | 2026-12-12 |
+
+**Resolution**: The reassess-by date (2026-06-19) had passed without
+reassessment. OSV lists the fix in nbconvert 7.17.0 and `uv.lock` pins
+nbconvert 7.17.2, so the package is no longer affected. OSV-Scanner reports no
+finding for it against the current lockfile.
+
+**Evidence**: <https://api.osv.dev/v1/vulns/GHSA-xm59-rqc7-hhvf> (fixed 7.17.0).
+
+---
+
+### CVE-2026-3219 - pip (resolved 2026-12-12)
+
+| Field | Value |
+|-------|-------|
+| **CVE** | CVE-2026-3219 |
+| **GHSA** | GHSA-58qw-9mgm-455v |
+| **Package** | pip==26.0.1 |
+| **Severity** | Medium |
+| **Status** | Resolved (patched version locked) |
+| **Introduced** | 2026-04-28 |
+| **Last reassessed** | 2026-12-12 |
+| **Resolved** | 2026-12-12 |
+
+**Resolution**: The reassess-by date (2026-06-27) had passed without
+reassessment. OSV lists the fix in pip 26.1; `uv.lock` pins pip 26.3 and the
+base image ships `python3-pip` 26.3. OSV-Scanner reports no finding against
+the current lockfile.
+
+**Evidence**: <https://api.osv.dev/v1/vulns/GHSA-58qw-9mgm-455v> (fixed 26.1).
+
+---
 
 ### PYSEC-2022-42969 - py (resolved 2026-11-06)
 
