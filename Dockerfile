@@ -6,7 +6,7 @@
 # =============================================================================
 # Hardened Python from the GHCR mirror; the -dev variant has a shell and apt.
 # Source tag: ghcr.io/byronwilliamscpa/dhi-python:3.12-debian13-dev
-FROM ghcr.io/byronwilliamscpa/dhi-python@sha256:433c2ebef1493508efbf9bd3c1e487c4cbb0420325e38dfcd3e35d86f75dfda0 AS builder
+FROM ghcr.io/byronwilliamscpa/dhi-python@sha256:f599df95cf4755b26bd39a865e0ca189f39141bfad3452f4d414077d749b0163 AS builder
 
 # Set working directory
 WORKDIR /app
@@ -38,7 +38,7 @@ RUN uv sync --frozen --no-dev --extra api
 # Distroless runtime (no shell, no package manager) matching the builder's
 # Python path, so the copied virtualenv resolves its interpreter unchanged.
 # Source tag: ghcr.io/byronwilliamscpa/dhi-python:3.12-debian13
-FROM ghcr.io/byronwilliamscpa/dhi-python@sha256:7b81aa869f55e3061b3f445ad2fc0bcba6f8e4be62982c2476e50ef73b4d258c
+FROM ghcr.io/byronwilliamscpa/dhi-python@sha256:7d313868feee930597ba677b1e281f1e679df487de6462619cb603520bf1bca5
 
 # Metadata labels (OCI standard)
 LABEL org.opencontainers.image.title="LLC Manager"
