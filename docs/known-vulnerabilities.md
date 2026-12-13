@@ -52,8 +52,9 @@ Reassessed 2026-12-12 (all entries below). The reassessment used Trivy 0.70.0
 (`security-tracker.debian.org/tracker/data/json`, 2026-12-12) and the layer
 contents of the candidate base image
 `ghcr.io/byronwilliamscpa/dhi-python@sha256:7b81aa86...` (tag `3.12-debian13`,
-built 2026-11-29, Python 3.12.16). That digest replaces the previous pin in the
-`Dockerfile` in the same change. Retired entries moved to the Archive section.
+built 2026-11-29, Python 3.12.16). That digest replaced the previous pin in the
+`Dockerfile` in the same change. It was re-pinned again on 2026-12-13 (see the
+Archive entry for CVE-2026-107494). Retired entries moved to the Archive section.
 
 ### CVE-2025-69720 - ncurses base image packages (reassess by 2027-02-10)
 
@@ -239,53 +240,40 @@ as `affected` with no fixed version. A search of `src/` on 2026-12-12 found no
 
 ---
 
-### CVE-2026-107494 and two more - openssl and libc6 base image packages, fix not yet mirrored (reassess by 2027-01-11)
+## Archive
+
+### CVE-2026-107494 and two more - openssl and libc6 base image packages (resolved 2026-12-13)
 
 | Field | Value |
 |-------|-------|
 | **CVE** | CVE-2026-107494, CVE-2026-124709 (openssl), CVE-2026-136270 (glibc) |
-| **Package** | libssl3t64, openssl, openssl-provider-legacy 3.5.9-1~deb13u1+dhi2; libc6 2.41-12+deb13u5+dhi1 (Debian 13 packages in the pinned hardened Python runtime base image) |
+| **Package** | libssl3t64, openssl, openssl-provider-legacy 3.5.9-1~deb13u1+dhi2; libc6 2.41-12+deb13u5+dhi1 (previous pinned runtime base image) |
 | **Severity** | High |
-| **Status** | Accepted risk, temporary (fix exists in Debian, not yet in the mirrored base image) |
-| **Introduced** | 2026-12-09 (first reported by the CI scan; CVE-2026-136270 by the 2026-12-12 scan) |
-| **Last reassessed** | 2026-12-12 |
-| **Reassess by** | 2027-01-11 (shortened from 60 days on purpose) |
+| **Status** | Resolved (fixed in the base image) |
+| **Introduced** | 2026-12-09 |
+| **Last reassessed** | 2026-12-13 |
+| **Resolved** | 2026-12-13 |
 
-**Description**: Two OpenSSL 3.5 denial-of-service flaws in QUIC handling
-(unbounded frame queueing, stream-handling memory leak) and a glibc privilege
-escalation in AT_SECURE (setuid) programs through the `OUTPUT_CHARSET`
-environment variable.
+**Resolution**: The container-images weekly mirror run of 2026-12-13 02:08 UTC
+advanced `dhi-python:3.12-debian13` to `sha256:7d313868...` and
+`3.12-debian13-dev` to `sha256:f599df95...`. For both, the mirror's Trivy
+promotion gate (CRITICAL and HIGH findings that have a fix available, zero CVE
+exceptions) passed and the copy to GHCR succeeded, so the openssl 3.5.10 and
+glibc deb13u6 fixes are in the new digests. Both `Dockerfile` digests moved to
+the new values and the three `.trivyignore.yaml` entries were removed in the
+same change.
 
-**Rationale for accepting**: Debian trixie has fixed all three (openssl
-3.5.10-1~deb13u1, glibc 2.41-12+deb13u6; Debian security tracker status
-`resolved`), but the newest `ghcr.io/byronwilliamscpa/dhi-python:3.12-debian13`
-digest (built 2026-11-29) still carries openssl 3.5.9 and glibc deb13u5, so the
-fix cannot be taken in this repository. The OpenSSL flaws need a QUIC endpoint,
-which the application does not run (HTTP over TLS through Python `ssl` only, no
-QUIC). The glibc flaw needs a setuid or setgid program; a listing of the new
-base image's layers found none, the image has no shell, and the container runs
-as non-root UID 65532.
+**Evidence**:
 
-**Mitigation in place**:
-
-- No QUIC listener or client in the application.
-- No setuid or setgid files, shell, `mount` or `su` in the runtime image.
-- Short expiry: the `.trivyignore.yaml` entries lapse on 2027-01-11 so the scan
-  fails again if the mirror has not been refreshed.
-
-**Resolution path**: refresh the `dhi-python` mirror in
-`ByronWilliamsCPA/container-images` once the upstream hardened image carries
-openssl 3.5.10-1~deb13u1 and glibc 2.41-12+deb13u6, bump both `Dockerfile` digests
-and delete these three `.trivyignore.yaml` entries and this entry in the same
-change. This is the only accepted entry in this file for which a Debian fix
-already exists; it is not a standing acceptance.
-
-**Tracking**: Debian security tracker (openssl, glibc); container-images mirror
-refresh pending (owner action).
+- container-images workflow run 49054782614 (schedule, 2026-12-13): jobs
+  "Mirror DHI dhi-python:3.12-debian13" and "Mirror DHI
+  dhi-python:3.12-debian13-dev" concluded success, including "Trivy promotion
+  gate" and "Copy verified image to GHCR".
+- This repository's own container scan has not yet run on the new digests; the
+  pull request checks are the first run. Reopen this entry if it reports any of
+  the three CVEs.
 
 ---
-
-## Archive
 
 ### CVE-2026-66046 and four more - libexpat1 base image package, first batch (resolved 2026-12-12)
 
